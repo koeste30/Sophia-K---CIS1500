@@ -1,0 +1,77 @@
+
+import java.util.Scanner;
+
+public class AdventureGame {
+    public static void main(String[] args) {
+        Scanner input = new Scanner(System.in);
+        String command = "";
+        int turns = 0;
+        boolean playing = true;
+
+        System.out.println("Welcome to the Lost Forest!");
+        System.out.println("You are trapped in a mysterious forest.");
+        System.out.println("Find a way to escape!");
+        System.out.println("Type 'help' to see your options.");
+
+        while (playing) {
+            System.out.print("\nWhat do you want to do? ");
+            command = input.nextLine().toLowerCase().trim();
+
+            if (!command.equals("help")) {
+                turns++;
+            }
+
+            switch (command) {
+                case "north":
+                    System.out.println("You walk north into thick trees.");
+                    break;
+                case "south":
+                    System.out.println("You reach a dark swamp.");
+                    break;
+                case "east":
+                    System.out.println("You discover an old cabin.");
+                    break;
+                case "west":
+                    System.out.println("You find a rocky mountain.");
+                    break;
+                case "look":
+                    System.out.println("You see shadows moving nearby.");
+                    break;
+                case "search":
+                    System.out.println("You find a rusty old key.");
+                    break;
+                case "attack":
+                    System.out.println("You swing at a mysterious creature.");
+                    break;
+                case "eat":
+                    System.out.println("You eat some berries and feel better.");
+                    break;
+                case "sleep":
+                    System.out.println("You rest beneath a tree until morning.");
+                    break;
+                case "help":
+                    showHelp();
+                    break;
+                case "freedom":
+                    System.out.println("You found the secret escape word!");
+                    System.out.println("You escaped the Lost Forest!");
+                    playing = false;
+                    break;
+                default:
+                    System.out.println("Unknown command.");
+                    showHelp();
+                    break;
+            }
+        }
+
+        System.out.println("Total turns played: " + turns);
+        input.close();
+    }
+
+    public static void showHelp() {
+        System.out.println("\nAvailable commands:");
+        System.out.println("north, south, east, west");
+        System.out.println("look, search, attack, eat");
+        System.out.println("sleep, help");
+    }
+}
