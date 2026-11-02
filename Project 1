@@ -1,0 +1,242 @@
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+class Plane {
+  constructor(make, model, number, maxAltitude) {
+    this.make = make;
+    this.model = model;
+    this.number = number;
+    this.maxAltitude = maxAltitude;
+    this.currentAltitude = 0;
+    this.landingGearEnabled = true;
+  }
+
+  getMake() {
+    return this.make;
+  }
+
+  getModel() {
+    return this.model;
+  }
+
+  getNumber() {
+    return this.number;
+  }
+
+  getMaxAltitude() {
+    return this.maxAltitude;
+  }
+
+  getCurrentAltitude() {
+    return this.currentAltitude;
+  }
+
+  getLandingGearEnabled() {
+    return this.landingGearEnabled;
+  }
+
+  enableLandingGear() {
+    if (this.currentAltitude > 100) {
+      return false;
+    }
+
+    this.landingGearEnabled = true;
+    return true;
+  }
+
+  disableLandingGear() {
+    if (this.currentAltitude < 100) {
+      return false;
+    }
+
+    this.landingGearEnabled = false;
+    return true;
+  }
+
+  changeAltitude(meters) {
+    if (!Number.isFinite(meters)) {
+      return false;
+    }
+
+    const requestedAltitude = this.currentAltitude + meters;
+    let newAltitude = requestedAltitude;
+
+    if (newAltitude > this.maxAltitude) {
+      newAltitude = this.maxAltitude;
+    }
+
+    if (newAltitude < 0) {
+      newAltitude = 0;
+    }
+
+    if (this.landingGearEnabled && newAltitude > 100) {
+      newAltitude = 100;
+    }
+
+    if (!this.landingGearEnabled && newAltitude < 100) {
+      newAltitude = 100;
+    }
+
+    this.currentAltitude = newAltitude;
+
+    return newAltitude === requestedAltitude;
+  }
+}
+
+// UNIT TESTS
+
+test("Constructor sets attributes correctly", () => {
+  const plane = new Plane("Boeing", "747", 123, 10000);
+
+  assert.equal(plane.getMake(), "Boeing");
+  assert.equal(plane.getModel(), "747");
+  assert.equal(plane.getNumber(), 123);
+  assert.equal(plane.getMaxAltitude(), 10000);
+  assert.equal(plane.getCurrentAltitude(), 0);
+  assert.equal(plane.getLandingGearEnabled(), true);
+});
+
+test("Plane can increase altitude", () => {
+  const plane = new Plane("Boeing", "747", 123, 10000);
+
+  assert.equal(plane.changeAltitude(50), true);
+  assert.equal(plane.getCurrentAltitude(), 50);
+});
+
+test("Plane can decrease altitude", () => {
+  const plane = new Plane("Boeing", "747", 123, 10000);
+
+  plane.changeAltitude(80);
+
+  assert.equal(plane.changeAltitude(-30), true);
+  assert.equal(plane.getCurrentAltitude(), 50);
+});
+
+test("Plane cannot go above 100 with landing gear enabled", () => {
+  const plane = new Plane("Boeing", "747", 123, 10000);
+
+  assert.equal(plane.changeAltitude(200), false);
+  assert.equal(plane.getCurrentAltitude(), 100);
+});
+
+test("Cannot disable landing gear below 100 meters", () => {
+  const plane = new Plane("Boeing", "747", 123, 10000);
+
+  plane.changeAltitude(50);
+
+  assert.equal(plane.disableLandingGear(), false);
+  assert.equal(plane.getLandingGearEnabled(), true);
+});
+
+test("Can disable landing gear at 100 meters", () => {
+  const plane = new Plane("Boeing", "747", 123, 10000);
+
+  plane.changeAltitude(100);
+
+  assert.equal(plane.disableLandingGear(), true);
+  assert.equal(plane.getLandingGearEnabled(), false);
+});
+
+test("Plane can go above 100 with landing gear disabled", () => {
+  const plane = new Plane("Boeing", "747", 123, 10000);
+
+  plane.changeAltitude(100);
+  plane.disableLandingGear();
+
+  assert.equal(plane.changeAltitude(500), true);
+  assert.equal(plane.getCurrentAltitude(), 600);
+});
+
+test("Cannot enable landing gear above 100 meters", () => {
+  const plane = new Plane("Boeing", "747", 123, 10000);
+
+  plane.changeAltitude(100);
+  plane.disableLandingGear();
+  plane.changeAltitude(500);
+
+  assert.equal(plane.enableLandingGear(), false);
+  assert.equal(plane.getLandingGearEnabled(), false);
+});
+
+test("Can enable landing gear at 100 meters", () => {
+  const plane = new Plane("Boeing", "747", 123, 10000);
+
+  plane.changeAltitude(100);
+  plane.disableLandingGear();
+
+  assert.equal(plane.enableLandingGear(), true);
+  assert.equal(plane.getLandingGearEnabled(), true);
+});
+
+test("Plane cannot go below 100 with landing gear disabled", () => {
+  const plane = new Plane("Boeing", "747", 123, 10000);
+
+  plane.changeAltitude(100);
+  plane.disableLandingGear();
+  plane.changeAltitude(500);
+
+  assert.equal(plane.changeAltitude(-600), false);
+  assert.equal(plane.getCurrentAltitude(), 100);
+});
+
+test("Plane cannot exceed maximum altitude", () => {
+  const plane = new Plane("Boeing", "747", 123, 1000);
+
+  plane.changeAltitude(100);
+  plane.disableLandingGear();
+
+  assert.equal(plane.changeAltitude(2000), false);
+  assert.equal(plane.getCurrentAltitude(), 1000);
+});
+
+test("Plane cannot go below zero", () => {
+  const plane = new Plane("Boeing", "747", 123, 10000);
+
+  assert.equal(plane.changeAltitude(-50), false);
+  assert.equal(plane.getCurrentAltitude(), 0);
+});
+
+test("Plane can reach exactly maximum altitude", () => {
+  const plane = new Plane("Boeing", "747", 123, 1000);
+
+  plane.changeAltitude(100);
+  plane.disableLandingGear();
+
+  assert.equal(plane.changeAltitude(900), true);
+  assert.equal(plane.getCurrentAltitude(), 1000);
+});
+
+test("Plane can reach exactly zero", () => {
+  const plane = new Plane("Boeing", "747", 123, 10000);
+
+  plane.changeAltitude(50);
+
+  assert.equal(plane.changeAltitude(-50), true);
+  assert.equal(plane.getCurrentAltitude(), 0);
+});
+
+test("Invalid altitude input is rejected", () => {
+  const plane = new Plane("Boeing", "747", 123, 10000);
+
+  assert.equal(plane.changeAltitude("hello"), false);
+  assert.equal(plane.changeAltitude(Infinity), false);
+  assert.equal(plane.getCurrentAltitude(), 0);
+});
+
+test("Landing gear can be enabled when already enabled", () => {
+  const plane = new Plane("Boeing", "747", 123, 10000);
+
+  assert.equal(plane.enableLandingGear(), true);
+  assert.equal(plane.getLandingGearEnabled(), true);
+});
+
+test("Landing gear can be disabled when already disabled", () => {
+  const plane = new Plane("Boeing", "747", 123, 10000);
+
+  plane.changeAltitude(100);
+  plane.disableLandingGear();
+
+  assert.equal(plane.disableLandingGear(), true);
+  assert.equal(plane.getLandingGearEnabled(), false);
+});
