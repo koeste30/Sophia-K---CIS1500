@@ -1,0 +1,245 @@
+
+const fs = require("fs");
+const path = require("path");
+const readline = require("readline");
+
+const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout
+});
+
+const folder = path.join(__dirname, "shows");
+
+if (!fs.existsSync(folder)) {
+    fs.mkdirSync(folder);
+}
+
+class Ticket {
+    constructor(ticketNumber, purchaserName = "", code = 0) {
+        this.ticketNumber = ticketNumber;
+        this.purchaserName = purchaserName;
+        this.code = code;
+    }
+}
+
+function ask(question) {
+    return new Promise(resolve => {
+        rl.question(question, answer => resolve(answer.trim()));
+    });
+}
+
+function getFile(showName) {
+    return path.join(
+        folder,
+        "show-" + encodeURIComponent(showName.toLowerCase()) + ".json"
+    );
+}
+
+function saveShow(show) {
+    fs.writeFileSync(
+        getFile(show.name),
+        JSON.stringify(show, null, 2)
+    );
+}
+
+function loadShow(showName) {
+    const file = getFile(showName);
+
+    if (!fs.existsSync(file)) {
+        console.log("Show not found.");
+        return null;
+    }
+
+    return JSON.parse(fs.readFileSync(file, "utf8"));
+}
+
+// Option 1: Manage shows
+async function manageShows() {
+    console.log("\n--- Create a Show ---");
+
+    const name = await ask("Enter show name: ");
+
+    if (!name || !/^[a-zA-Z0-9 _-]+$/.test(name)) {
+        console.log("Invalid show name.");
+        return;
+    }
+
+    if (fs.existsSync(getFile(name))) {
+        console.log("This show already exists.");
+        return;
+    }
+
+    const amountInput = await ask("How many tickets? ");
+    const amount = Number(amountInput);
+
+    if (amountInput === "" ||
+        !Number.isSafeInteger(amount) ||
+        amount <= 0) {
+        console.log("Please enter a positive whole number.");
+        return;
+    }
+
+    const tickets = [];
+
+    for (let i = 1; i <= amount; i++) {
+        tickets.push(new Ticket(i));
+    }
+
+    const show = {
+        name: name,
+        tickets: tickets
+    };
+
+    saveShow(show);
+
+    console.log("Show created successfully!");
+    console.log(amount + " tickets are available.");
+}
+
+// Generate random confirmation code
+function generateCode(tickets) {
+    let code;
+
+    do {
+        code = Math.floor(Math.random() * 900000) + 100000;
+    } while (tickets.some(ticket => ticket.code === code));
+
+    return code;
+}
+
+// Option 2: Sell tickets
+async function sellTickets() {
+    console.log("\n--- Sell Tickets ---");
+
+    const name = await ask("Enter show name: ");
+    const show = loadShow(name);
+
+    if (show === null) {
+        return;
+    }
+
+    const tickets = show.tickets;
+
+    if (tickets.every(ticket => ticket.purchaserName !== "")) {
+        console.log("This show is sold out.");
+        return;
+    }
+
+    while (true) {
+        const input = await ask("Enter ticket number (0 to cancel): ");
+        const number = Number(input);
+
+        if (input === "0") {
+            return;
+        }
+
+        if (input === "" ||
+            !Number.isInteger(number) ||
+            number < 1 ||
+            number > tickets.length) {
+            console.log("Invalid ticket number. Try again.");
+            continue;
+        }
+
+        const ticket = tickets[number - 1];
+
+        if (ticket.purchaserName !== "" || ticket.code !== 0) {
+            console.log("That ticket is already sold.");
+            console.log("Please choose a different ticket.");
+            continue;
+        }
+
+        let purchaserName = await ask("Enter purchaser name: ");
+
+        while (purchaserName === "") {
+            purchaserName = await ask("Please enter a name: ");
+        }
+
+        ticket.purchaserName = purchaserName;
+        ticket.code = generateCode(tickets);
+
+        saveShow(show);
+
+        console.log("\nTicket purchased successfully!");
+        console.log("Show: " + show.name);
+        console.log("Ticket Number: " + ticket.ticketNumber);
+        console.log("Purchaser: " + ticket.purchaserName);
+        console.log("Confirmation Code: " + ticket.code);
+
+        return;
+    }
+}
+
+// Option 3: Print ticket report
+async function printReport() {
+    console.log("\n--- Ticket Report ---");
+
+    const name = await ask("Enter show name: ");
+    const show = loadShow(name);
+
+    if (show === null) {
+        return;
+    }
+
+    console.log("\nShow: " + show.name);
+    console.log("----------------------------------------");
+
+    let sold = 0;
+
+    for (const ticket of show.tickets) {
+        console.log("Ticket Number: " + ticket.ticketNumber);
+        console.log("Purchaser: " +
+            (ticket.purchaserName || "Available"));
+        console.log("Confirmation Code: " + ticket.code);
+        console.log("----------------------------------------");
+
+        if (ticket.purchaserName !== "") {
+            sold++;
+        }
+    }
+
+    console.log("Total Tickets: " + show.tickets.length);
+    console.log("Tickets Sold: " + sold);
+    console.log("Tickets Available: " + (show.tickets.length - sold));
+}
+
+// Main menu
+async function main() {
+    let running = true;
+
+    while (running) {
+        console.log("\n===== TICKETMASTER =====");
+        console.log("1. Manage Shows");
+        console.log("2. Sell Tickets");
+        console.log("3. Print Ticket Report");
+        console.log("4. Exit");
+
+        const choice = await ask("Choose an option: ");
+
+        switch (choice) {
+            case "1":
+                await manageShows();
+                break;
+
+            case "2":
+                await sellTickets();
+                break;
+
+            case "3":
+                await printReport();
+                break;
+
+            case "4":
+                console.log("Goodbye!");
+                running = false;
+                break;
+
+            default:
+                console.log("Invalid option. Please try again.");
+        }
+    }
+
+    rl.close();
+}
+
+main();
