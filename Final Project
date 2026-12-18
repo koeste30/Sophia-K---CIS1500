@@ -1,0 +1,120 @@
+
+import java.util.Random;
+
+public class Player {
+
+    private int hitPoints;
+    private int strength;
+    private int dexterity;
+    private int intelligence;
+    private int gold;
+
+    private Random random = new Random();
+
+    public Player() {
+        hitPoints = 20;
+        strength = rollStats();
+        dexterity = rollStats();
+        intelligence = rollStats();
+        gold = 0;
+    }
+
+    private int rollStats() {
+        int roll1 = random.nextInt(6) + 1;
+        int roll2 = random.nextInt(6) + 1;
+        int roll3 = random.nextInt(6) + 1;
+
+        return roll1 + roll2 + roll3;
+    }
+
+    public int getHitPoints() {
+        return hitPoints;
+    }
+
+    public int getStrength() {
+        return strength;
+    }
+
+    public int getDexterity() {
+        return dexterity;
+    }
+
+    public int getIntelligence() {
+        return intelligence;
+    }
+
+    public int getGold() {
+        return gold;
+    }
+}
+
+
+import javafx.application.Application;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.layout.VBox;
+import javafx.geometry.Pos;
+import javafx.stage.Stage;
+
+public class Main extends Application {
+
+    private Player player;
+
+    private Label healthLabel = new Label();
+    private Label strengthLabel = new Label();
+    private Label dexterityLabel = new Label();
+    private Label intelligenceLabel = new Label();
+    private Label goldLabel = new Label();
+
+    @Override
+    public void start(Stage stage) {
+
+        player = new Player();
+
+        Label title = new Label("Dungeon Adventure");
+        Label message = new Label("Welcome to the adventure!");
+
+        Button newPlayerButton = new Button("New Character");
+
+        newPlayerButton.setOnAction(e -> {
+            player = new Player();
+            updateStats();
+        });
+
+        updateStats();
+
+        VBox root = new VBox(15);
+
+        root.setAlignment(Pos.CENTER);
+
+        root.getChildren().addAll(
+                title,
+                message,
+                healthLabel,
+                strengthLabel,
+                dexterityLabel,
+                intelligenceLabel,
+                goldLabel,
+                newPlayerButton
+        );
+
+        Scene scene = new Scene(root, 500, 400);
+
+        stage.setTitle("Dungeon Adventure");
+        stage.setScene(scene);
+        stage.show();
+    }
+
+    private void updateStats() {
+        healthLabel.setText("Hit Points: " + player.getHitPoints());
+        strengthLabel.setText("Strength: " + player.getStrength());
+        dexterityLabel.setText("Dexterity: " + player.getDexterity());
+        intelligenceLabel.setText("Intelligence: " + player.getIntelligence());
+        goldLabel.setText("Gold: " + player.getGold());
+    }
+
+    public static void main(String[] args) {
+        launch(args);
+    }
+}
