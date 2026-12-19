@@ -1,4 +1,6 @@
 
+// Imports
+
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -7,6 +9,10 @@ import javafx.scene.layout.VBox;
 import javafx.scene.layout.HBox;
 import javafx.geometry.Pos;
 import javafx.stage.Stage;
+import java.util.Random;
+
+
+// Main Class - JavaFX Interface and Navigation
 
 public class Main extends Application {
 
@@ -48,9 +54,11 @@ public class Main extends Application {
             player = new Player();
             currentRow = 0;
             currentColumn = 0;
+
             createRooms();
             updateStats();
             updateLocation();
+
             message.setText("New adventure started!");
         });
 
@@ -97,20 +105,30 @@ public class Main extends Application {
         stage.show();
     }
 
+
+    // Create the 10 x 10 room array
+
     private void createRooms() {
 
-        for (int row = 0; row < 10; row++) {
+        for (int row = 0; row < rooms.length; row++) {
 
-            for (int column = 0; column < 10; column++) {
+            for (int column = 0;
+                 column < rooms[row].length;
+                 column++) {
 
                 rooms[row][column] = new Room(row, column);
             }
         }
 
+        // Make sure the starting area is accessible
+
         rooms[0][0].setBlocked(false);
         rooms[0][1].setBlocked(false);
         rooms[1][0].setBlocked(false);
     }
+
+
+    // Check if movement is allowed
 
     private boolean canMove(int row, int column) {
 
@@ -122,6 +140,9 @@ public class Main extends Application {
 
         return !rooms[row][column].isBlocked();
     }
+
+
+    // Move the player to another room
 
     private void move(int rowChange, int columnChange) {
 
@@ -139,9 +160,14 @@ public class Main extends Application {
 
         } else {
 
-            message.setText("You cannot move in that direction.");
+            message.setText(
+                    "You cannot move in that direction."
+            );
         }
     }
+
+
+    // Update location and navigation buttons
 
     private void updateLocation() {
 
@@ -167,16 +193,153 @@ public class Main extends Application {
         );
     }
 
+
+    // Display player statistics
+
     private void updateStats() {
 
-        healthLabel.setText("Hit Points: " + player.getHitPoints());
-        strengthLabel.setText("Strength: " + player.getStrength());
-        dexterityLabel.setText("Dexterity: " + player.getDexterity());
-        intelligenceLabel.setText("Intelligence: " + player.getIntelligence());
-        goldLabel.setText("Gold: " + player.getGold());
+        healthLabel.setText(
+                "Hit Points: " + player.getHitPoints()
+        );
+
+        strengthLabel.setText(
+                "Strength: " + player.getStrength()
+        );
+
+        dexterityLabel.setText(
+                "Dexterity: " + player.getDexterity()
+        );
+
+        intelligenceLabel.setText(
+                "Intelligence: " + player.getIntelligence()
+        );
+
+        goldLabel.setText(
+                "Gold: " + player.getGold()
+        );
     }
 
+
     public static void main(String[] args) {
+
         launch(args);
+    }
+}
+
+
+// Player Class - Character Statistics
+
+class Player {
+
+    private int hitPoints;
+    private int strength;
+    private int dexterity;
+    private int intelligence;
+    private int gold;
+
+    private Random random = new Random();
+
+
+    // Player constructor
+
+    public Player() {
+
+        hitPoints = 20;
+
+        strength = rollStats();
+        dexterity = rollStats();
+        intelligence = rollStats();
+
+        gold = 0;
+    }
+
+
+    // Roll three six-sided dice
+
+    private int rollStats() {
+
+        int roll1 = random.nextInt(6) + 1;
+        int roll2 = random.nextInt(6) + 1;
+        int roll3 = random.nextInt(6) + 1;
+
+        return roll1 + roll2 + roll3;
+    }
+
+
+    public int getHitPoints() {
+
+        return hitPoints;
+    }
+
+    public int getStrength() {
+
+        return strength;
+    }
+
+    public int getDexterity() {
+
+        return dexterity;
+    }
+
+    public int getIntelligence() {
+
+        return intelligence;
+    }
+
+    public int getGold() {
+
+        return gold;
+    }
+}
+
+
+// Room Class - Room Properties
+
+class Room {
+
+    private int row;
+    private int column;
+    private boolean blocked;
+    private int gold;
+
+
+    // Room constructor
+
+    public Room(int row, int column) {
+
+        this.row = row;
+        this.column = column;
+
+        Random random = new Random();
+
+        blocked = random.nextInt(5) == 0;
+
+        gold = random.nextInt(21);
+    }
+
+
+    public int getRow() {
+
+        return row;
+    }
+
+    public int getColumn() {
+
+        return column;
+    }
+
+    public boolean isBlocked() {
+
+        return blocked;
+    }
+
+    public void setBlocked(boolean blocked) {
+
+        this.blocked = blocked;
+    }
+
+    public int getGold() {
+
+        return gold;
     }
 }
