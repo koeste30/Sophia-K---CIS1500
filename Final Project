@@ -12,13 +12,15 @@ import javafx.stage.Stage;
 import java.util.Random;
 
 
-// Main Class - JavaFX Interface and Navigation
+// Main Class - JavaFX Interface and Game Controls
 
 public class Main extends Application {
 
     private Player player;
 
     private Room[][] rooms = new Room[10][10];
+
+    private Random random = new Random();
 
     private int currentRow = 0;
     private int currentColumn = 0;
@@ -30,12 +32,16 @@ public class Main extends Application {
     private Label goldLabel = new Label();
 
     private Label locationLabel = new Label();
+    private Label monsterLabel = new Label();
     private Label message = new Label();
 
     private Button northButton = new Button("North");
     private Button southButton = new Button("South");
     private Button eastButton = new Button("East");
     private Button westButton = new Button("West");
+
+    private Button fightButton = new Button("Fight");
+
 
     @Override
     public void start(Stage stage) {
@@ -51,7 +57,9 @@ public class Main extends Application {
         Button newPlayerButton = new Button("New Character");
 
         newPlayerButton.setOnAction(e -> {
+
             player = new Player();
+
             currentRow = 0;
             currentColumn = 0;
 
@@ -66,6 +74,8 @@ public class Main extends Application {
         southButton.setOnAction(e -> move(1, 0));
         eastButton.setOnAction(e -> move(0, 1));
         westButton.setOnAction(e -> move(0, -1));
+
+        fightButton.setOnAction(e -> fight());
 
         HBox navigation = new HBox(10);
 
@@ -93,12 +103,14 @@ public class Main extends Application {
                 intelligenceLabel,
                 goldLabel,
                 locationLabel,
+                monsterLabel,
                 navigation,
+                fightButton,
                 message,
                 newPlayerButton
         );
 
-        Scene scene = new Scene(root, 500, 450);
+        Scene scene = new Scene(root, 650, 550);
 
         stage.setTitle("Dungeon Adventure");
         stage.setScene(scene);
@@ -125,12 +137,32 @@ public class Main extends Application {
         rooms[0][0].setBlocked(false);
         rooms[0][1].setBlocked(false);
         rooms[1][0].setBlocked(false);
+
+        // Starting room is safe
+
+        rooms[0][0].setVisited(true);
+    }
+
+
+    // Get the player's current room
+
+    private Room getCurrentRoom() {
+
+        return rooms[currentRow][currentColumn];
     }
 
 
     // Check if movement is allowed
 
     private boolean canMove(int row, int column) {
+
+        if (player.getHitPoints() <= 0) {
+            return false;
+        }
+
+        if (getCurrentRoom().getNPC() != null) {
+            return false;
+        }
 
         if (row < 0 || row >= rooms.length ||
                 column < 0 || column >= rooms[0].length) {
@@ -149,12 +181,14 @@ public class Main extends Application {
         int newRow = currentRow + rowChange;
         int newColumn = currentColumn + columnChange;
 
-        if (canMove(newRow, newCo  lumn)) {
+        if (canMove(newRow, newColumn)) {
 
             currentRow = newRow;
             currentColumn = newColumn;
 
             message.setText("You entered a new room.");
+
+            checkEncounter();
 
             updateLocation();
 
@@ -164,6 +198,119 @@ public class Main extends Application {
                     "You cannot move in that direction."
             );
         }
+    }
+
+
+    // Check for a random monster encounter
+
+    private void checkEncounter() {
+
+        Room room = getCurrentRoom();
+
+        if (!room.isVisited()) {
+
+            room.setVisited(true);
+
+            // 50 percent chance of a monster
+
+            if (random.nextInt(2) == 0) {
+
+                room.setNPC(new NPC());
+            }
+        }
+
+        if (room.getNPC() != null) {
+
+            message.setText("A monster has appeared!");
+        }
+    }
+
+
+    // Player attacks the monster
+
+    private void fight() {
+
+        NPC monster = getCurrentRoom().getNPC();
+
+        if (monster == null ||
+                player.getHitPoints() <= 0) {
+
+            return;
+        }
+
+        int attackRoll = random.nextInt(20) + 1;
+
+        String result;
+
+        // Player attack
+
+        if (attackRoll >= monster.getDexterity()) {
+
+            int damage = player.getStrength() / 3;
+
+            monster.takeDamage(damage);
+
+            result = "You hit the monster for "
+                    + damage + " damage.";
+
+        } else {
+
+            result = "Your attack missed.";
+        }
+
+
+        // Check if the monster was defeated
+
+        if (monster.getHitPoints() <= 0) {
+
+            getCurrentRoom().setNPC(null);
+
+            message.setText(
+                    result + "\nYou defeated the monster!"
+            );
+
+            updateStats();
+            updateLocation();
+
+            return;
+        }
+
+
+        // Monster counterattack
+
+        int monsterRoll = random.nextInt(20) + 1;
+
+        if (monsterRoll >= player.getDexterity()) {
+
+            int damage = monster.getStrength() / 3;
+
+            if (damage < 1) {
+
+                damage = 1;
+            }
+
+            player.takeDamage(damage);
+
+            result += "\nThe monster hit you for "
+                    + damage + " damage.";
+
+        } else {
+
+            result += "\nThe monster missed.";
+        }
+
+
+        // Check player health
+
+        if (player.getHitPoints() <= 0) {
+
+            result += "\nGame Over!";
+        }
+
+        message.setText(result);
+
+        updateStats();
+        updateLocation();
     }
 
 
@@ -190,6 +337,31 @@ public class Main extends Application {
 
         westButton.setDisable(
                 !canMove(currentRow, currentColumn - 1)
+        );
+
+        NPC monster = getCurrentRoom().getNPC();
+
+        if (monster != null) {
+
+            monsterLabel.setText(
+                    "Monster HP: "
+                            + monster.getHitPoints()
+                            + "\nMonster Strength: "
+                            + monster.getStrength()
+                            + "\nMonster Dexterity: "
+                            + monster.getDexterity()
+                            + "\nMonster Intelligence: "
+                            + monster.getIntelligence()
+            );
+
+        } else {
+
+            monsterLabel.setText("No monster present.");
+        }
+
+        fightButton.setDisable(
+                monster == null ||
+                player.getHitPoints() <= 0
         );
     }
 
@@ -266,6 +438,19 @@ class Player {
     }
 
 
+    // Reduce player health
+
+    public void takeDamage(int damage) {
+
+        hitPoints -= damage;
+
+        if (hitPoints < 0) {
+
+            hitPoints = 0;
+        }
+    }
+
+
     public int getHitPoints() {
 
         return hitPoints;
@@ -300,7 +485,10 @@ class Room {
     private int row;
     private int column;
     private boolean blocked;
+    private boolean visited;
     private int gold;
+
+    private NPC npc;
 
 
     // Room constructor
@@ -315,6 +503,10 @@ class Room {
         blocked = random.nextInt(5) == 0;
 
         gold = random.nextInt(21);
+
+        visited = false;
+
+        npc = null;
     }
 
 
@@ -341,5 +533,86 @@ class Room {
     public int getGold() {
 
         return gold;
+    }
+
+    public boolean isVisited() {
+
+        return visited;
+    }
+
+    public void setVisited(boolean visited) {
+
+        this.visited = visited;
+    }
+
+    public NPC getNPC() {
+
+        return npc;
+    }
+
+    public void setNPC(NPC npc) {
+
+        this.npc = npc;
+    }
+}
+
+
+// NPC Class - Monster Statistics
+
+class NPC {
+
+    private int hitPoints;
+    private int strength;
+    private int dexterity;
+    private int intelligence;
+
+
+    // NPC constructor
+
+    public NPC() {
+
+        Random random = new Random();
+
+        hitPoints = random.nextInt(6) + 1;
+
+        strength = hitPoints * 2;
+
+        dexterity = hitPoints * 2;
+
+        intelligence = hitPoints * 2;
+    }
+
+
+    // Reduce monster health
+
+    public void takeDamage(int damage) {
+
+        hitPoints -= damage;
+
+        if (hitPoints < 0) {
+
+            hitPoints = 0;
+        }
+    }
+
+
+    public int getHitPoints() {
+
+        return hitPoints;
+    }
+
+    public int getStrength() {
+
+        return strength;
+    }
+
+    public int getDexterity() {
+
+        return dexterity;
+    }
+
+    public int getIntelligence() {
+
+        return intelligence;
     }
 }
