@@ -149,7 +149,7 @@ public class Main extends Application {
         int newRow = currentRow + rowChange;
         int newColumn = currentColumn + columnChange;
 
-        if (canMove(newRow, newColumn)) {
+        if (canMove(newRow, newCo  lumn)) {
 
             currentRow = newRow;
             currentColumn = newColumn;
