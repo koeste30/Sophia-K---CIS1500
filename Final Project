@@ -1,6 +1,4 @@
 
-// Imports
-
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -12,21 +10,11 @@ import javafx.stage.Stage;
 import java.util.Random;
 
 
-// Main Class - JavaFX Interface and Game Controls
+// Main Class - JavaFX User Interface
 
 public class Main extends Application {
 
-    private Player player;
-
-    private Room[][] rooms = new Room[10][10];
-
-    private Random random = new Random();
-
-    private int currentRow = 0;
-    private int currentColumn = 0;
-
-    private int previousRow = 0;
-    private int previousColumn = 0;
+    private Game game;
 
     private Label healthLabel = new Label();
     private Label strengthLabel = new Label();
@@ -48,52 +36,81 @@ public class Main extends Application {
     private Button sleepButton = new Button("Sleep");
     private Button runButton = new Button("Run Away");
 
+    private Button newPlayerButton =
+            new Button("New Character");
+
 
     @Override
     public void start(Stage stage) {
 
-        player = new Player();
-
-        createRooms();
+        game = new Game();
 
         Label title = new Label("Dungeon Adventure");
 
-        message.setText("Welcome to the adventure!");
+        title.setStyle(
+                "-fx-font-size: 24px;" +
+                "-fx-font-weight: bold;"
+        );
 
         message.setWrapText(true);
         message.setMaxWidth(600);
 
-        Button newPlayerButton = new Button("New Character");
+        northButton.setOnAction(e -> {
+
+            game.move(-1, 0);
+            updateDisplay();
+        });
+
+        southButton.setOnAction(e -> {
+
+            game.move(1, 0);
+            updateDisplay();
+        });
+
+        eastButton.setOnAction(e -> {
+
+            game.move(0, 1);
+            updateDisplay();
+        });
+
+        westButton.setOnAction(e -> {
+
+            game.move(0, -1);
+            updateDisplay();
+        });
+
+        fightButton.setOnAction(e -> {
+
+            game.fight();
+            updateDisplay();
+        });
+
+        searchButton.setOnAction(e -> {
+
+            game.search();
+            updateDisplay();
+        });
+
+        sleepButton.setOnAction(e -> {
+
+            game.sleep();
+            updateDisplay();
+        });
+
+        runButton.setOnAction(e -> {
+
+            game.runAway();
+            updateDisplay();
+        });
 
         newPlayerButton.setOnAction(e -> {
 
-            player = new Player();
-
-            currentRow = 0;
-            currentColumn = 0;
-
-            previousRow = 0;
-            previousColumn = 0;
-
-            createRooms();
-            updateStats();
-            updateLocation();
-
-            message.setText("New adventure started!");
+            game = new Game();
+            updateDisplay();
         });
 
-        northButton.setOnAction(e -> move(-1, 0));
-        southButton.setOnAction(e -> move(1, 0));
-        eastButton.setOnAction(e -> move(0, 1));
-        westButton.setOnAction(e -> move(0, -1));
 
-        fightButton.setOnAction(e -> fight());
-        searchButton.setOnAction(e -> search());
-        sleepButton.setOnAction(e -> sleep());
-        runButton.setOnAction(e -> runAway());
-
-
-        // Navigation buttons
+        // Navigation controls
 
         HBox navigation = new HBox(10);
 
@@ -107,7 +124,7 @@ public class Main extends Application {
         );
 
 
-        // Action buttons
+        // Gameplay controls
 
         HBox actions = new HBox(10);
 
@@ -120,10 +137,10 @@ public class Main extends Application {
                 runButton
         );
 
-        updateStats();
-        updateLocation();
 
-        VBox root = new VBox(15);
+        // Create the interface
+
+        VBox root = new VBox(12);
 
         root.setAlignment(Pos.CENTER);
 
@@ -142,7 +159,9 @@ public class Main extends Application {
                 newPlayerButton
         );
 
-        Scene scene = new Scene(root, 700, 600);
+        updateDisplay();
+
+        Scene scene = new Scene(root, 700, 650);
 
         stage.setTitle("Dungeon Adventure");
         stage.setScene(scene);
@@ -150,449 +169,43 @@ public class Main extends Application {
     }
 
 
-    // Create the 10 x 10 room array
+    // Update the JavaFX interface
 
-    private void createRooms() {
+    private void updateDisplay() {
 
-        for (int row = 0; row < rooms.length; row++) {
+        Player player = game.getPlayer();
 
-            for (int column = 0;
-                 column < rooms[row].length;
-                 column++) {
+        NPC monster = game.getCurrentRoom().getNPC();
 
-                rooms[row][column] = new Room(row, column);
-            }
-        }
+        healthLabel.setText(
+                "Hit Points: " + player.getHitPoints()
+                        + " / 20"
+        );
 
-        rooms[0][0].setBlocked(false);
-        rooms[0][1].setBlocked(false);
-        rooms[1][0].setBlocked(false);
+        strengthLabel.setText(
+                "Strength: " + player.getStrength()
+        );
 
-        // Starting room is safe
+        dexterityLabel.setText(
+                "Dexterity: " + player.getDexterity()
+        );
 
-        rooms[0][0].setVisited(true);
-    }
+        intelligenceLabel.setText(
+                "Intelligence: " + player.getIntelligence()
+        );
 
-
-    // Get the player's current room
-
-    private Room getCurrentRoom() {
-
-        return rooms[currentRow][currentColumn];
-    }
-
-
-    // Check if movement is allowed
-
-    private boolean canMove(int row, int column) {
-
-        if (player.getHitPoints() <= 0) {
-
-            return false;
-        }
-
-        if (getCurrentRoom().getNPC() != null) {
-
-            return false;
-        }
-
-        if (row < 0 || row >= rooms.length ||
-                column < 0 || column >= rooms[0].length) {
-
-            return false;
-        }
-
-        return !rooms[row][column].isBlocked();
-    }
-
-
-    // Move the player to another room
-
-    private void move(int rowChange, int columnChange) {
-
-        int newRow = currentRow + rowChange;
-        int newColumn = currentColumn + columnChange;
-
-        if (canMove(newRow, newColumn)) {
-
-            previousRow = currentRow;
-            previousColumn = currentColumn;
-
-            currentRow = newRow;
-            currentColumn = newColumn;
-
-            message.setText("You entered a new room.");
-
-            checkEncounter();
-
-            updateLocation();
-
-        } else {
-
-            message.setText(
-                    "You cannot move in that direction."
-            );
-        }
-    }
-
-
-    // Check for a random monster encounter
-
-    private void checkEncounter() {
-
-        Room room = getCurrentRoom();
-
-        if (!room.isVisited()) {
-
-            room.setVisited(true);
-
-            // 50 percent chance of a monster
-
-            if (random.nextInt(2) == 0) {
-
-                room.setNPC(new NPC());
-            }
-        }
-
-        if (room.getNPC() != null) {
-
-            message.setText("A monster has appeared!");
-        }
-    }
-
-
-    // Player attacks the monster
-
-    private void fight() {
-
-        NPC monster = getCurrentRoom().getNPC();
-
-        if (monster == null ||
-                player.getHitPoints() <= 0) {
-
-            return;
-        }
-
-        int attackRoll = random.nextInt(20) + 1;
-
-        String result;
-
-        if (attackRoll >= monster.getDexterity()) {
-
-            int damage = player.getStrength() / 3;
-
-            monster.takeDamage(damage);
-
-            result = "You hit the monster for "
-                    + damage + " damage.";
-
-        } else {
-
-            result = "Your attack missed.";
-        }
-
-
-        // Check if the monster was defeated
-
-        if (monster.getHitPoints() <= 0) {
-
-            getCurrentRoom().setNPC(null);
-
-            message.setText(
-                    result + "\nYou defeated the monster!"
-            );
-
-            updateStats();
-            updateLocation();
-
-            return;
-        }
-
-
-        // Monster counterattack
-
-        result += "\n" + monsterAttack(monster);
-
-        if (player.getHitPoints() <= 0) {
-
-            result += "\nGame Over!";
-        }
-
-        message.setText(result);
-
-        updateStats();
-        updateLocation();
-    }
-
-
-    // Monster attack method
-
-    private String monsterAttack(NPC monster) {
-
-        int monsterRoll = random.nextInt(20) + 1;
-
-        if (monsterRoll >= player.getDexterity()) {
-
-            int damage = monster.getStrength() / 3;
-
-            if (damage < 1) {
-
-                damage = 1;
-            }
-
-            player.takeDamage(damage);
-
-            return "The monster hit you for "
-                    + damage + " damage.";
-
-        } else {
-
-            return "The monster missed.";
-        }
-    }
-
-
-    // Search the current room for gold
-
-    private void search() {
-
-        if (player.getHitPoints() <= 0 ||
-                getCurrentRoom().getNPC() != null) {
-
-            return;
-        }
-
-        Room room = getCurrentRoom();
-
-        if (room.getGold() == 0) {
-
-            message.setText(
-                    "There is no gold left in this room."
-            );
-
-            return;
-        }
-
-        int searchRoll = random.nextInt(20) + 1;
-
-        if (searchRoll < player.getIntelligence()) {
-
-            int foundGold = room.getGold();
-
-            player.addGold(foundGold);
-
-            room.setGold(0);
-
-            message.setText(
-                    "You found " + foundGold + " gold!"
-            );
-
-        } else {
-
-            message.setText(
-                    "You searched but found nothing."
-            );
-        }
-
-        updateStats();
-        updateLocation();
-    }
-
-
-    // Sleep to restore player health
-
-    private void sleep() {
-
-        if (player.getHitPoints() <= 0 ||
-                getCurrentRoom().getNPC() != null) {
-
-            return;
-        }
-
-        player.restoreHealth();
-
-        String result = "You slept and restored your health.";
-
-        // One in six chance of a monster encounter
-
-        int sleepRoll = random.nextInt(6) + 1;
-
-        if (sleepRoll == 1) {
-
-            NPC monster = new NPC();
-
-            getCurrentRoom().setNPC(monster);
-
-            result += "\nA monster appeared while sleeping!";
-
-            result += "\n" + monsterAttack(monster);
-        }
-
-        if (player.getHitPoints() <= 0) {
-
-            result += "\nGame Over!";
-        }
-
-        message.setText(result);
-
-        updateStats();
-        updateLocation();
-    }
-
-
-    // Run away from a monster
-
-    private void runAway() {
-
-        NPC monster = getCurrentRoom().getNPC();
-
-        if (monster == null ||
-                player.getHitPoints() <= 0) {
-
-            return;
-        }
-
-        // Make sure there is a room to retreat to
-
-        int escapeRow = previousRow;
-        int escapeColumn = previousColumn;
-
-        if (!validEscapeRoom(escapeRow, escapeColumn)) {
-
-            int[][] directions = {
-                    {-1, 0},
-                    {1, 0},
-                    {0, -1},
-                    {0, 1}
-            };
-
-            boolean foundRoom = false;
-
-            for (int[] direction : directions) {
-
-                int row = currentRow + direction[0];
-                int column = currentColumn + direction[1];
-
-                if (validEscapeRoom(row, column)) {
-
-                    escapeRow = row;
-                    escapeColumn = column;
-
-                    foundRoom = true;
-
-                    break;
-                }
-            }
-
-            if (!foundRoom) {
-
-                message.setText(
-                        "There is no available escape route."
-                );
-
-                return;
-            }
-        }
-
-        int escapeRoll = random.nextInt(20) + 1;
-
-        String result;
-
-        // Check if the monster detects the escape
-
-        if (escapeRoll <= monster.getIntelligence()) {
-
-            result = "The monster noticed your escape!";
-
-            result += "\n" + monsterAttack(monster);
-
-        } else {
-
-            result = "You escaped without being noticed.";
-        }
-
-        if (player.getHitPoints() <= 0) {
-
-            message.setText(result + "\nGame Over!");
-
-            updateStats();
-            updateLocation();
-
-            return;
-        }
-
-        previousRow = currentRow;
-        previousColumn = currentColumn;
-
-        currentRow = escapeRow;
-        currentColumn = escapeColumn;
-
-        result += "\nYou moved to another room.";
-
-        checkEncounter();
-
-        if (getCurrentRoom().getNPC() != null) {
-
-            result += "\nAnother monster has appeared!";
-        }
-
-        message.setText(result);
-
-        updateStats();
-        updateLocation();
-    }
-
-
-    // Check whether an escape room is valid
-
-    private boolean validEscapeRoom(int row, int column) {
-
-        if (row < 0 || row >= rooms.length ||
-                column < 0 || column >= rooms[0].length) {
-
-            return false;
-        }
-
-        int distance = Math.abs(row - currentRow)
-                + Math.abs(column - currentColumn);
-
-        if (distance != 1) {
-
-            return false;
-        }
-
-        return !rooms[row][column].isBlocked();
-    }
-
-
-    // Update location and available buttons
-
-    private void updateLocation() {
+        goldLabel.setText(
+                "Gold: " + player.getGold()
+        );
 
         locationLabel.setText(
-                "Location: (" + currentRow + ", "
-                        + currentColumn + ")"
+                "Location: (" + game.getCurrentRow()
+                        + ", " + game.getCurrentColumn()
+                        + ")"
         );
 
-        northButton.setDisable(
-                !canMove(currentRow - 1, currentColumn)
-        );
 
-        southButton.setDisable(
-                !canMove(currentRow + 1, currentColumn)
-        );
-
-        eastButton.setDisable(
-                !canMove(currentRow, currentColumn + 1)
-        );
-
-        westButton.setDisable(
-                !canMove(currentRow, currentColumn - 1)
-        );
-
-        NPC monster = getCurrentRoom().getNPC();
-
-        boolean gameOver = player.getHitPoints() <= 0;
+        // Display monster statistics
 
         if (monster != null) {
 
@@ -612,6 +225,42 @@ public class Main extends Application {
             monsterLabel.setText("No monster present.");
         }
 
+
+        // Update navigation buttons
+
+        northButton.setDisable(
+                !game.canMove(
+                        game.getCurrentRow() - 1,
+                        game.getCurrentColumn()
+                )
+        );
+
+        southButton.setDisable(
+                !game.canMove(
+                        game.getCurrentRow() + 1,
+                        game.getCurrentColumn()
+                )
+        );
+
+        eastButton.setDisable(
+                !game.canMove(
+                        game.getCurrentRow(),
+                        game.getCurrentColumn() + 1
+                )
+        );
+
+        westButton.setDisable(
+                !game.canMove(
+                        game.getCurrentRow(),
+                        game.getCurrentColumn() - 1
+                )
+        );
+
+
+        // Update gameplay buttons
+
+        boolean gameOver = game.isGameOver();
+
         fightButton.setDisable(
                 monster == null || gameOver
         );
@@ -627,38 +276,491 @@ public class Main extends Application {
         sleepButton.setDisable(
                 monster != null || gameOver
         );
-    }
 
 
-    // Display player statistics
+        // Display game messages
 
-    private void updateStats() {
+        if (gameOver) {
 
-        healthLabel.setText(
-                "Hit Points: " + player.getHitPoints()
-        );
+            message.setText(
+                    game.getMessage()
+                            + "\nGAME OVER!"
+                            + "\nFinal Gold: "
+                            + player.getGold()
+            );
 
-        strengthLabel.setText(
-                "Strength: " + player.getStrength()
-        );
+            healthLabel.setStyle(
+                    "-fx-text-fill: red;"
+            );
 
-        dexterityLabel.setText(
-                "Dexterity: " + player.getDexterity()
-        );
+            newPlayerButton.setText("Play Again");
 
-        intelligenceLabel.setText(
-                "Intelligence: " + player.getIntelligence()
-        );
+        } else {
 
-        goldLabel.setText(
-                "Gold: " + player.getGold()
-        );
+            message.setText(game.getMessage());
+
+            healthLabel.setStyle(
+                    "-fx-text-fill: black;"
+            );
+
+            newPlayerButton.setText("New Character");
+        }
     }
 
 
     public static void main(String[] args) {
 
         launch(args);
+    }
+}
+
+
+// Game Class - Main Game Logic
+
+class Game {
+
+    private Player player;
+
+    private Room[][] rooms = new Room[10][10];
+
+    private int currentRow;
+    private int currentColumn;
+
+    private int previousRow;
+    private int previousColumn;
+
+    private String message;
+
+
+    // Game constructor
+
+    public Game() {
+
+        player = new Player();
+
+        currentRow = 0;
+        currentColumn = 0;
+
+        previousRow = 0;
+        previousColumn = 0;
+
+        createRooms();
+
+        message = "Welcome to Dungeon Adventure!";
+    }
+
+
+    // Create the room array
+
+    private void createRooms() {
+
+        for (int row = 0; row < rooms.length; row++) {
+
+            for (int column = 0;
+                 column < rooms[row].length;
+                 column++) {
+
+                rooms[row][column] =
+                        new Room(row, column);
+            }
+        }
+
+        // Starting area must be accessible
+
+        rooms[0][0].setBlocked(false);
+        rooms[0][1].setBlocked(false);
+        rooms[1][0].setBlocked(false);
+
+        rooms[0][0].setVisited(true);
+    }
+
+
+    public Player getPlayer() {
+
+        return player;
+    }
+
+
+    public int getCurrentRow() {
+
+        return currentRow;
+    }
+
+
+    public int getCurrentColumn() {
+
+        return currentColumn;
+    }
+
+
+    public String getMessage() {
+
+        return message;
+    }
+
+
+    public Room getCurrentRoom() {
+
+        return rooms[currentRow][currentColumn];
+    }
+
+
+    public boolean isGameOver() {
+
+        return player.getHitPoints() <= 0;
+    }
+
+
+    // Check room boundaries and blocked status
+
+    private boolean validRoom(int row, int column) {
+
+        if (row < 0 || row >= rooms.length ||
+                column < 0 ||
+                column >= rooms[0].length) {
+
+            return false;
+        }
+
+        return !rooms[row][column].isBlocked();
+    }
+
+
+    // Check whether normal movement is allowed
+
+    public boolean canMove(int row, int column) {
+
+        if (isGameOver()) {
+
+            return false;
+        }
+
+        if (getCurrentRoom().getNPC() != null) {
+
+            return false;
+        }
+
+        return validRoom(row, column);
+    }
+
+
+    // Move the player
+
+    public void move(int rowChange, int columnChange) {
+
+        if (Math.abs(rowChange)
+                + Math.abs(columnChange) != 1) {
+
+            return;
+        }
+
+        int newRow = currentRow + rowChange;
+
+        int newColumn = currentColumn + columnChange;
+
+        if (canMove(newRow, newColumn)) {
+
+            previousRow = currentRow;
+            previousColumn = currentColumn;
+
+            currentRow = newRow;
+            currentColumn = newColumn;
+
+            message = "You entered a new room.";
+
+            checkEncounter();
+
+        } else {
+
+            message = "You cannot move in that direction.";
+        }
+    }
+
+
+    // Random monster encounters
+
+    private void checkEncounter() {
+
+        Room room = getCurrentRoom();
+
+        if (!room.isVisited()) {
+
+            room.setVisited(true);
+
+            // 50 percent chance
+
+            if (Dice.roll(2) == 1) {
+
+                room.setNPC(new NPC());
+            }
+        }
+
+        if (room.getNPC() != null) {
+
+            message += "\nA monster is present!";
+        }
+    }
+
+
+    // Player combat
+
+    public void fight() {
+
+        NPC monster = getCurrentRoom().getNPC();
+
+        if (monster == null || isGameOver()) {
+
+            return;
+        }
+
+        int attackRoll = Dice.roll(20);
+
+        message = "Attack roll: " + attackRoll;
+
+        if (attackRoll >= monster.getDexterity()) {
+
+            int damage = player.getStrength() / 3;
+
+            monster.takeDamage(damage);
+
+            message += "\nYou hit the monster for "
+                    + damage + " damage.";
+
+        } else {
+
+            message += "\nYour attack missed.";
+        }
+
+
+        // Remove defeated monsters
+
+        if (monster.getHitPoints() <= 0) {
+
+            getCurrentRoom().setNPC(null);
+
+            message += "\nYou defeated the monster!";
+
+            return;
+        }
+
+
+        // Monster counterattack
+
+        message += "\n" + monsterAttack(monster);
+    }
+
+
+    // Monster attack
+
+    private String monsterAttack(NPC monster) {
+
+        int attackRoll = Dice.roll(20);
+
+        if (attackRoll >= player.getDexterity()) {
+
+            int damage = Math.max(
+                    1, monster.getStrength() / 3
+            );
+
+            player.takeDamage(damage);
+
+            return "Monster rolled " + attackRoll
+                    + " and hit you for "
+                    + damage + " damage.";
+
+        } else {
+
+            return "Monster rolled " + attackRoll
+                    + " and missed.";
+        }
+    }
+
+
+    // Search for gold
+
+    public void search() {
+
+        if (isGameOver() ||
+                getCurrentRoom().getNPC() != null) {
+
+            return;
+        }
+
+        Room room = getCurrentRoom();
+
+        if (room.getGold() == 0) {
+
+            message = "There is no gold left in this room.";
+
+            return;
+        }
+
+        int searchRoll = Dice.roll(20);
+
+        message = "Search roll: " + searchRoll;
+
+        if (searchRoll < player.getIntelligence()) {
+
+            int foundGold = room.getGold();
+
+            player.addGold(foundGold);
+
+            room.setGold(0);
+
+            message += "\nYou found "
+                    + foundGold + " gold!";
+
+        } else {
+
+            message += "\nYou searched but found nothing.";
+        }
+    }
+
+
+    // Restore health by sleeping
+
+    public void sleep() {
+
+        if (isGameOver() ||
+                getCurrentRoom().getNPC() != null) {
+
+            return;
+        }
+
+        player.restoreHealth();
+
+        message = "You slept and restored your health.";
+
+        // One in six chance of a monster encounter
+
+        if (Dice.roll(6) == 1) {
+
+            NPC monster = new NPC();
+
+            getCurrentRoom().setNPC(monster);
+
+            message +=
+                    "\nA monster appeared while sleeping!";
+
+            message += "\n" + monsterAttack(monster);
+        }
+    }
+
+
+    // Escape from combat
+
+    public void runAway() {
+
+        NPC monster = getCurrentRoom().getNPC();
+
+        if (monster == null || isGameOver()) {
+
+            return;
+        }
+
+        int escapeRow = previousRow;
+
+        int escapeColumn = previousColumn;
+
+
+        // Find an available escape room
+
+        if (!validEscapeRoom(
+                escapeRow, escapeColumn)) {
+
+            int[][] directions = {
+
+                    {-1, 0},
+                    {1, 0},
+                    {0, -1},
+                    {0, 1}
+            };
+
+            boolean foundRoom = false;
+
+            for (int[] direction : directions) {
+
+                int row = currentRow + direction[0];
+
+                int column =
+                        currentColumn + direction[1];
+
+                if (validEscapeRoom(row, column)) {
+
+                    escapeRow = row;
+                    escapeColumn = column;
+
+                    foundRoom = true;
+
+                    break;
+                }
+            }
+
+            if (!foundRoom) {
+
+                message = "There is no escape route.";
+
+                return;
+            }
+        }
+
+
+        // Check if the monster detects the player
+
+        int escapeRoll = Dice.roll(20);
+
+        message = "Escape roll: " + escapeRoll;
+
+        if (escapeRoll <= monster.getIntelligence()) {
+
+            message +=
+                    "\nThe monster noticed your escape!";
+
+            message += "\n" + monsterAttack(monster);
+
+        } else {
+
+            message +=
+                    "\nYou escaped without being noticed.";
+        }
+
+
+        // A defeated player cannot move
+
+        if (isGameOver()) {
+
+            return;
+        }
+
+
+        // Move to the escape room
+
+        previousRow = currentRow;
+        previousColumn = currentColumn;
+
+        currentRow = escapeRow;
+        currentColumn = escapeColumn;
+
+        message += "\nYou moved to another room.";
+
+        checkEncounter();
+    }
+
+
+    // Check escape room accessibility
+
+    private boolean validEscapeRoom(
+            int row, int column) {
+
+        if (!validRoom(row, column)) {
+
+            return false;
+        }
+
+        int distance = Math.abs(row - currentRow)
+                + Math.abs(column - currentColumn);
+
+        return distance == 1;
     }
 }
 
@@ -673,57 +775,34 @@ class Player {
     private int intelligence;
     private int gold;
 
-    private Random random = new Random();
-
-
-    // Player constructor
 
     public Player() {
 
         hitPoints = 20;
 
-        strength = rollStats();
-        dexterity = rollStats();
-        intelligence = rollStats();
+        strength = Dice.rollThreeD6();
+
+        dexterity = Dice.rollThreeD6();
+
+        intelligence = Dice.rollThreeD6();
 
         gold = 0;
     }
 
 
-    // Roll three six-sided dice
-
-    private int rollStats() {
-
-        int roll1 = random.nextInt(6) + 1;
-        int roll2 = random.nextInt(6) + 1;
-        int roll3 = random.nextInt(6) + 1;
-
-        return roll1 + roll2 + roll3;
-    }
-
-
-    // Reduce player health
-
     public void takeDamage(int damage) {
 
-        hitPoints -= damage;
-
-        if (hitPoints < 0) {
-
-            hitPoints = 0;
-        }
+        hitPoints = Math.max(
+                0, hitPoints - damage
+        );
     }
 
-
-    // Restore player health
 
     public void restoreHealth() {
 
         hitPoints = 20;
     }
 
-
-    // Add gold to the player's total
 
     public void addGold(int amount) {
 
@@ -736,20 +815,24 @@ class Player {
         return hitPoints;
     }
 
+
     public int getStrength() {
 
         return strength;
     }
+
 
     public int getDexterity() {
 
         return dexterity;
     }
 
+
     public int getIntelligence() {
 
         return intelligence;
     }
+
 
     public int getGold() {
 
@@ -764,25 +847,23 @@ class Room {
 
     private int row;
     private int column;
+
     private boolean blocked;
     private boolean visited;
+
     private int gold;
 
     private NPC npc;
 
-
-    // Room constructor
 
     public Room(int row, int column) {
 
         this.row = row;
         this.column = column;
 
-        Random random = new Random();
+        blocked = Dice.roll(5) == 1;
 
-        blocked = random.nextInt(5) == 0;
-
-        gold = random.nextInt(21);
+        gold = Dice.roll(21) - 1;
 
         visited = false;
 
@@ -795,45 +876,54 @@ class Room {
         return row;
     }
 
+
     public int getColumn() {
 
         return column;
     }
+
 
     public boolean isBlocked() {
 
         return blocked;
     }
 
+
     public void setBlocked(boolean blocked) {
 
         this.blocked = blocked;
     }
+
 
     public int getGold() {
 
         return gold;
     }
 
+
     public void setGold(int gold) {
 
         this.gold = gold;
     }
+
 
     public boolean isVisited() {
 
         return visited;
     }
 
+
     public void setVisited(boolean visited) {
 
         this.visited = visited;
     }
 
+
     public NPC getNPC() {
 
         return npc;
     }
+
 
     public void setNPC(NPC npc) {
 
@@ -852,13 +942,9 @@ class NPC {
     private int intelligence;
 
 
-    // NPC constructor
-
     public NPC() {
 
-        Random random = new Random();
-
-        hitPoints = random.nextInt(6) + 1;
+        hitPoints = Dice.roll(6);
 
         strength = hitPoints * 2;
 
@@ -868,16 +954,11 @@ class NPC {
     }
 
 
-    // Reduce monster health
-
     public void takeDamage(int damage) {
 
-        hitPoints -= damage;
-
-        if (hitPoints < 0) {
-
-            hitPoints = 0;
-        }
+        hitPoints = Math.max(
+                0, hitPoints - damage
+        );
     }
 
 
@@ -886,18 +967,41 @@ class NPC {
         return hitPoints;
     }
 
+
     public int getStrength() {
 
         return strength;
     }
+
 
     public int getDexterity() {
 
         return dexterity;
     }
 
+
     public int getIntelligence() {
 
         return intelligence;
+    }
+}
+
+
+// Dice Class - Random Dice Rolls
+
+class Dice {
+
+    private static Random random = new Random();
+
+
+    public static int roll(int sides) {
+
+        return random.nextInt(sides) + 1;
+    }
+
+
+    public static int rollThreeD6() {
+
+        return roll(6) + roll(6) + roll(6);
     }
 }
